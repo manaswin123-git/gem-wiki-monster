@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monster Database - Granado Espada Mobile Wiki</title>
+    <style>
+        /* ธีมสีสไตล์ Granado Espada (น้ำเงินเข้ม, ทอง, ขาว) */
+        :root {
+            --bg-color: #f4f6f9;
+            --text-color: #333;
+            --sidebar-bg: #1a2530;
+            --sidebar-text: #e0e0e0;
+            --primary-color: #c5a86a; /* สีทอง */
+            --link-color: #2b6dad;
+            --border-color: #ddd;
+            --card-bg: #fff;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+        }
+
+        /* เมนูนำทางด้านซ้ายแบบ gbf.wiki */
+        .sidebar {
+            width: 260px;
+            background-color: var(--sidebar-bg);
+            color: var(--sidebar-text);
+            height: 100vh;
+            padding: 20px 0 50px 0;
+            position: fixed;
+            overflow-y: auto; 
+            box-sizing: border-box;
+        }
+
+        .sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .sidebar::-webkit-scrollbar-thumb {
+            background-color: var(--primary-color);
+            border-radius: 3px;
+        }
+
+        .sidebar h2 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            padding: 0 15px;
+        }
+
+        .sidebar ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .sidebar-category {
+            padding: 15px 20px 5px 20px;
+            font-size: 0.8rem;
+            color: var(--primary-color);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: bold;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 5px;
+        }
+
+        .sidebar li a {
+            display: block;
+            padding: 8px 20px;
+            color: var(--sidebar-text);
+            text-decoration: none;
+            border-left: 4px solid transparent;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+        }
+
+        .sidebar li a:hover, .sidebar li a.active {
+            background-color: #2c3e50;
+            border-left-color: var(--primary-color);
+            color: #fff;
+        }
+
+        /* ไฮไลต์บอกว่าอยู่หน้านี้ */
+        .sidebar li a.active {
+            font-weight: bold;
+            background-color: #1c2d3d;
+        }
+
+        /* พื้นที่เนื้อหาหลัก */
+        .main-content {
+            margin-left: 260px;
+            padding: 30px;
+            width: calc(100% - 260px);
+            box-sizing: border-box;
+            min-height: 100vh;
+        }
+
+        .page-header {
+            border-bottom: 3px solid var(--primary-color);
+            padding-bottom: 10px;
+            margin-bottom: 25px;
+            color: #1a2530;
+        }
+
+        .page-header h1 {
+            margin: 0;
+            font-size: 2rem;
+        }
+
+        .page-description {
+            color: #666;
+            margin-top: 5px;
+            font-size: 0.95rem;
+        }
+
+        /* กล่องระบบค้นหา (Search Section) */
+        .search-container {
+            position: relative;
+            background: var(--card-bg);
+            padding: 25px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .search-label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #1a2530;
+        }
+
+        .search-box-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 15px;
+            font-size: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(197, 168, 106, 0.15);
+        }
+
+        /* Dropdown ผลลัพธ์การค้นหา Autocomplete */
+        .autocomplete-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-top: none;
+            border-radius: 0 0 4px 4px;
+            max-height: 250px;
+            overflow-y: auto;
+            z-index: 1000;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: none;
+        }
+
+        .dropdown-item {
+            padding: 10px 15px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .dropdown-item:last-child {
+            border-bottom: none;
+        }
+
+        .dropdown-item:hover {
+            background-color: #f4f6f9;
+            color: var(--link-color);
+            font-weight: bold;
+        }
+
+        .no-result {
+            padding: 10px 15px;
+            color: #999;
+            font-style: italic;
+        }
+
+        /* ส่วนแสดงผลข้อมูลมอนสเตอร์ (Result Card) */
+        .result-container {
+            display: none; /* ซ่อนไว้ก่อนจนกว่าจะเลือกมอนสเตอร์ */
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-header {
+            background-color: var(--sidebar-bg);
+            color: #fff;
+            padding: 15px 20px;
+            border-radius: 5px 5px 0 0;
+            border-bottom: 3px solid var(--primary-color);
+        }
+
+        .result-header h2 {
+            margin: 0;
+            font-size: 1.4rem;
+            color: var(--primary-color);
+        }
+
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .info-table th, .info-table td {
+            padding: 15px 20px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .info-table th {
+            width: 20%;
+            background-color: #fafafa;
+            color: #555;
+            font-weight: bold;
+            font-size: 0.95rem;
+        }
+
+        .info-table tr:last-child th, .info-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .drop-item-badge {
+            display: inline-block;
+            background-color: #eaf2f8;
+            color: var(--link-color);
+            padding: 4px 10px;
+            border-radius: 4px;
+            margin-right: 6px;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+            border: 1px solid #d4e6f1;
+        }
+
+        /* ส่วนแสดงสถานะเริ่มต้นเมื่อยังไม่ได้ค้นหา */
+        .placeholder-box {
+            text-align: center;
+            padding: 40px;
+            background: #fff;
+            border: 1px dashed var(--border-color);
+            color: #888;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>Granado Espada M<br>Unofficial Wiki</h2>
+        <ul>
+            <li class="sidebar-category">Main Menu</li>
+            <li><a href="#">🏠 Home (หน้าแรก)</a></li>
+            <li><a href="#">📖 Beginner's Guide</a></li>
+            <li><a href="#">⚔️ Tier List</a></li>
+
+            <li class="sidebar-category">Database</li>
+            <li><a href="#">🛡️ Characters (ตัวละคร)</a></li>
+            <li><a href="#">🐾 Pets (สัตว์เลี้ยง)</a></li>
+            <li><a href="#">🎒 Item (ไอเทม)</a></li>
+            <li><a href="#">🗺️ Map (แผนที่)</a></li>
+            <li><a href="#" class="active">👹 Monster (มอนสเตอร์)</a></li> <li><a href="#">🎁 Random Box (กล่องสุ่ม)</a></li>
+            <li><a href="#">📚 Collection (สมุดสะสม)</a></li>
+            <li><a href="#">🏆 Achievements (ความสำเร็จ)</a></li>
+
+            <li class="sidebar-category">Game Systems</li>
+            <li><a href="#">🔨 Enhance (ตีบวกอุปกรณ์)</a></li>
+            <li><a href="#">✨ Enchant (สุ่มออปชัน)</a></li>
+            <li><a href="#">⚒️ Manufacture (คราฟต์ไอเทม)</a></li>
+            <li><a href="#">⭐ Promotion (เลื่อนขั้นฮีโร่)</a></li>
+            <li><a href="#">🎫 Scout (สุ่มกาชา)</a></li>
+            <li><a href="#">🤝 Recruit (รับสมัครฟรี)</a></li>
+
+            <li class="sidebar-category">Game Modes</li>
+            <li><a href="#">🧭 Exploration (การสำรวจ)</a></li>
+            <li><a href="#">📜 Mission (ภารกิจ)</a></li>
+            <li><a href="#">🏰 Dungeon (ดันเจี้ยน)</a></li>
+            <li><a href="#">⚔️ Arena (ลานประลอง)</a></li>
+            <li><a href="#">🚩 Faction War (สงครามฝ่าย)</a></li>
+            <li><a href="#">🌍 Mass Dominion (ยึดครอง)</a></li>
+            <li><a href="#">☠️ Baron (ระบบอาชญากร)</a></li>
+
+            <li class="sidebar-category">Economy & Social</li>
+            <li><a href="#">⚖️ Market (ตลาดประมูล)</a></li>
+            <li><a href="#">🔄 Trade (แลกเปลี่ยน)</a></li>
+            <li><a href="#">🛡️ Faction (ฝ่าย/แคลน)</a></li>
+            <li><a href="#">📊 Rank (จัดอันดับ)</a></li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        
+        <div class="page-header">
+            <h1>Monster Database</h1>
+            <p class="page-description">ตรวจสอบข้อมูลมอนสเตอร์ พื้นที่ที่อยู่อาศัย และรายการไอเทมดรอปทั้งหมดในโลก Granado Espada M</p>
+        </div>
+
+        <div class="search-container">
+            <label class="search-label" for="monsterSearch">ค้นหาชื่อมอนสเตอร์ (Monster Name):</label>
+            <div class="search-box-wrapper">
+                <input 
+                    type="text" 
+                    id="monsterSearch" 
+                    class="search-input" 
+                    placeholder="พิมพ์ชื่อมอนสเตอร์ เช่น Phobitan, Corbos..."
+                    autocomplete="off"
+                >
+                <div id="autocompleteDropdown" class="autocomplete-dropdown"></div>
+            </div>
+        </div>
+
+        <div id="placeholderBox" class="placeholder-box">
+            กรุณาพิมพ์ชื่อมอนสเตอร์ในช่องค้นหาด้านบน แล้วเลือกรายชื่อเพื่อเปิดดูข้อมูล City, Map และรายการ Item Drop
+        </div>
+
+        <div id="resultContainer" class="result-container">
+            <div class="result-header">
+                <h2 id="monsterTitle">Monster Name</h2>
+            </div>
+            <table class="info-table">
+                <tr>
+                    <th>City (เมืองหลัก)</th>
+                    <td id="cellCity">Column C Data</td>
+                </tr>
+                <tr>
+                    <th>Map (แผนที่ย่อย)</th>
+                    <td id="cellMap">Column D Data</td>
+                </tr>
+                <tr>
+                    <th>Drop Items (ไอเทมที่ดรอป)</th>
+                    <td id="cellDrops">Column F Data</td>
+                </tr>
+            </table>
+        </div>
+
+    </div>
+
+    <script>
+        // ฐานข้อมูล Mock-up จำลองโครงสร้างตรงตาม Google Sheet ของคุณ
+        // Column C: City, Column D: Map, Column E: Monster Name, Column F: Drops
+        const monsterDatabase = [
+            { name: "Phobitan", city: "Reboldoeux", map: "Al Quelt Moreza", drops: "Enchantment Chip Veteran, Vis, Iron Ore, Short Sword" },
+            { name: "Phobitan Warrior", city: "Reboldoeux", map: "Al Quelt Moreza, Arcade", drops: "Enchantment Chip Veteran, Vis, Steel Plate" },
+            { name: "Corbos", city: "Reboldoeux", map: "Ferruccio Junction", drops: "Enchantment Chip Grade 1, Vis, Clear Quartz" },
+            { name: "Jungle Phobitan", city: "Ustiur", map: "Ustiur Zone 1", drops: "Enchantment Chip Expert, Ustiur Dinosaur Bone, Great Sword Recipe" },
+            { name: "Tyrannosaurus", city: "Ustiur", map: "Ustiur Zone 3 (End-game Area)", drops: "Enchantment Chip Master, Ancient Stance Book, Dragon Horn, Feso Box" },
+            { name: "Caiman", city: "Coimbra", map: "Port of Coimbra Outskirts", drops: "Enchantment Chip Veteran, Fish Scale, Water Stone" },
+            { name: "Saber Tiger", city: "Ustiur", map: "Ustiur Zone 2", drops: "Enchantment Chip Expert, Tiger Skin, Sharp Claw" },
+            { name: "Digger", city: "Auch", map: "Topolo Durga", drops: "Enchantment Chip Veteran, Coal, Rough Diamond" }
+        ];
+
+        const searchInput = document.getElementById('monsterSearch');
+        const dropdown = document.getElementById('autocompleteDropdown');
+        const placeholderBox = document.getElementById('placeholderBox');
+        const resultContainer = document.getElementById('resultContainer');
+        
+        const monsterTitle = document.getElementById('monsterTitle');
+        const cellCity = document.getElementById('cellCity');
+        const mapCell = document.getElementById('cellMap');
+        const dropsCell = document.getElementById('cellDrops');
+
+        // ฟังก์ชันเมื่อผู้ใช้พิมพ์ลงในช่องค้นหา
+        searchInput.addEventListener('input', function() {
+            const inputValue = this.value.trim().toLowerCase();
+            dropdown.innerHTML = ''; // เคลียร์รายการเก่าออกก่อน
+
+            if (inputValue.length === 0) {
+                dropdown.style.display = 'none';
+                return;
+            }
+
+            // คัดกรองรายชื่อมอนสเตอร์ที่ตรงกับตัวอักษรที่พิมพ์
+            const filteredMonsters = monsterDatabase.filter(monster => 
+                monster.name.toLowerCase().includes(inputValue)
+            );
+
+            if (filteredMonsters.length === 0) {
+                dropdown.innerHTML = '<div class="no-result">ไม่พบข้อมูลมอนสเตอร์ชื่อนี้</div>';
+            } else {
+                // สร้างรายการ Dropdown ให้คลิกเลือกได้
+                filteredMonsters.forEach(monster => {
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'dropdown-item';
+                    itemDiv.textContent = monster.name;
+                    
+                    // เมื่อผู้ใช้กดคลิกเลือกมอนสเตอร์ใน Dropdown
+                    itemDiv.addEventListener('click', function() {
+                        selectMonster(monster);
+                    });
+                    dropdown.appendChild(itemDiv);
+                });
+            }
+            dropdown.style.display = 'block';
+        });
+
+        // ฟังก์ชันเมื่อทำการเลือกมอนสเตอร์แล้วแสดงผลข้อมูลด้านล่าง
+        function selectMonster(monster) {
+            searchInput.value = monster.name; // ใส่ชื่อเต็มลงไปในช่อง Search
+            dropdown.style.display = 'none'; // ปิดกล่องผลลัพธ์คำแนะนำ
+
+            // เปลี่ยนข้อความในตารางผลลัพธ์
+            monsterTitle.textContent = "👹 " + monster.name;
+            cellCity.textContent = monster.city;
+            mapCell.textContent = monster.map;
+
+            // ตกแต่ง Drop Items แยกออกมาเป็น Badge สวยๆ เหมือนเว็บ gbf.wiki
+            dropdown.style.display = 'none';
+            const itemsArray = monster.drops.split(',').map(item => item.trim());
+            dropsCell.innerHTML = '';
+            itemsArray.forEach(item => {
+                const badge = document.createElement('span');
+                badge.className = 'drop-item-badge';
+                badge.textContent = item;
+                dropsCell.appendChild(badge);
+            });
+
+            // สลับการมองเห็น: ซ่อนกล่องเริ่มต้น และเปิดการแสดงผลตารางข้อมูล
+            placeholderBox.style.display = 'none';
+            resultContainer.style.display = 'block';
+        }
+
+        // ปิด Dropdown อัตโนมัติเมื่อผู้ใช้คลิกพื้นที่อื่นนอกเหนือจากช่องค้นหา
+        document.addEventListener('click', function(e) {
+            if (e.target !== searchInput && e.target !== dropdown) {
+                dropdown.style.display = 'none';
+            }
+        });
+    </script>
+
+</body>
+</html>
